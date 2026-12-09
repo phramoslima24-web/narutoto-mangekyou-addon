@@ -199,15 +199,6 @@ public final class Implants {
         grantBar(p);
     }
 
-    /** Define o olho ativo solicitado pelo pacote, validando se o jogador realmente o possui. */
-    public static void setActive(ServerPlayer p, String implantId) {
-        Implant requested = Implant.byId(implantId);
-        List<Implant> owned = new ArrayList<>(eyes(p));
-        if (requested == null || !owned.contains(requested)) return;
-        store(p, owned, requested);
-        sync(p);
-    }
-
     /** Troca o olho ativo (aparencia/Susanoo) entre os ja implantados. Nao mexe em jutsus. */
     public static void cycleActive(ServerPlayer p) {
         List<Implant> eyes = eyes(p);
@@ -337,8 +328,7 @@ public final class Implants {
         if (!(e.player instanceof ServerPlayer p) || p.tickCount % 10 != 0) return;
         double st = stage(p);
         double last = p.getPersistentData().getDouble(TAG_STAGE);
-        // 1o despertar: sorteio unico. DESLIGADO por padrao: os poderes vem so dos olhos extraidos (config awakenLottery)
-        if (st >= 2 && !awakened(p) && MangekyouConfig.AWAKEN_LOTTERY.get()) awakenLottery(p);
+        if (st >= 2 && !awakened(p)) awakenLottery(p); // 1o despertar: sorteio unico
         Implant imp = get(p);
         if (st >= 2 && !eyes(p).isEmpty() && p.tickCount % 40 == 0) grantBar(p); // jutsus de todos os olhos na barra
         if (imp != null && st >= 2 && last < 2) {

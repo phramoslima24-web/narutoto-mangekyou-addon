@@ -24,15 +24,7 @@ public enum Ability {
     // Rinne Sharingan: custam chakra do Narutoto
     MUGEN_TSUKUYOMI("mugen_tsukuyomi", 6000, 2000, Eye.ANY),
     SHINJU_ROOTS("shinju_roots", 600, 500, Eye.ANY),
-    AMENOMINAKA("amenominaka", 2400, 1000, Eye.ANY),
-    // Habilidades nativas do Obito e modos exclusivos
-    KAMUI_INTANGIBLE("kamui_intangible", 100, 0, Eye.ANY),
-    KAMUI_TRANSFER_WHOLE("kamui_transfer_whole", 200, 0, Eye.ANY),
-    KAMUI_TRANSFER_PART("kamui_transfer_part", 200, 0, Eye.ANY),
-    MODE_TOBI("mode_tobi", 0, 0, Eye.ANY),
-    MODE_WAR("mode_war", 0, 0, Eye.ANY),
-    MODE_JINCHUURIKI("mode_jinchuuriki", 0, 0, Eye.ANY),
-    TRUTH_SEEKING_BALLS("truth_seeking_balls", 600, 0, Eye.ANY);
+    AMENOMINAKA("amenominaka", 2400, 1000, Eye.ANY);
 
     /** Olho exigido (bitmask: 1 = esquerdo, 2 = direito, 0 = qualquer um que ainda enxergue). */
     public static final class Eye {

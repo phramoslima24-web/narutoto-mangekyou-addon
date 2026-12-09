@@ -10,9 +10,7 @@ public enum Implant {
             Ability.IZANAGI_LEFT, Ability.IZANAGI_RIGHT, Ability.IZANAMI_LEFT, Ability.IZANAMI_RIGHT),
     // Sasuke: Susanoo original do Narutoto (intacto) + Amaterasu. Sem Izanagi/Izanami, entao nao cega.
     SASUKE("sasuke", Ability.NOVO_AMATERASU),
-    RINNE("rinne", Ability.MUGEN_TSUKUYOMI, Ability.SHINJU_ROOTS, Ability.AMENOMINAKA),
-    OBITO("obito", Ability.KAMUI_INTANGIBLE, Ability.KAMUI_TRANSFER_WHOLE, Ability.KAMUI_TRANSFER_PART,
-            Ability.MODE_TOBI, Ability.MODE_WAR, Ability.MODE_JINCHUURIKI, Ability.TRUTH_SEEKING_BALLS);
+    RINNE("rinne", Ability.MUGEN_TSUKUYOMI, Ability.SHINJU_ROOTS, Ability.AMENOMINAKA);
 
     public final String id;
     public final Ability[] abilities;
