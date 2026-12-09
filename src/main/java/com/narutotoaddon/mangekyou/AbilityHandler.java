@@ -77,6 +77,12 @@ public final class AbilityHandler {
             case MUGEN_TSUKUYOMI -> RinneAbilities.mugenTsukuyomi(p);
             case SHINJU_ROOTS -> RinneAbilities.shinjuRoots(p);
             case AMENOMINAKA -> RinneAbilities.amenominaka(p);
+            case KAMUI_INTANGIBLE, KAMUI_TRANSFER_WHOLE, KAMUI_TRANSFER_PART -> {
+                NativeKamui.use(p, a);
+                yield true;
+            }
+            case MODE_TOBI, MODE_WAR, MODE_JINCHUURIKI -> ObitoHandler.toggleMode(p, a);
+            case TRUTH_SEEKING_BALLS -> ObitoHandler.truthSeekingBalls(p);
         };
         if (ok) {
             p.getPersistentData().putLong(cdKey(a), now + a.cooldownTicks);

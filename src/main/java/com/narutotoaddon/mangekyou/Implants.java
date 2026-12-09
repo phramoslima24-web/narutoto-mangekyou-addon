@@ -199,6 +199,15 @@ public final class Implants {
         grantBar(p);
     }
 
+    /** Define o olho ativo solicitado pelo pacote, validando se o jogador realmente o possui. */
+    public static void setActive(ServerPlayer p, String implantId) {
+        Implant requested = Implant.byId(implantId);
+        List<Implant> owned = new ArrayList<>(eyes(p));
+        if (requested == null || !owned.contains(requested)) return;
+        store(p, owned, requested);
+        sync(p);
+    }
+
     /** Troca o olho ativo (aparencia/Susanoo) entre os ja implantados. Nao mexe em jutsus. */
     public static void cycleActive(ServerPlayer p) {
         List<Implant> eyes = eyes(p);
