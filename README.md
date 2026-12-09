@@ -1,17 +1,12 @@
-# Narutoto - Mangekyou Addon 2.8 (Forge 1.20.1)
+# Narutoto - Mangekyou Addon 2.3 (Forge 1.20.1)
 
 Requer **Narutoto 0.4.1+**. Nao precisa do jar do Narutoto para compilar.
 
-## Atualizacao 2.8.0 - Despertar aleatorio, olhos acumulativos, Obito completo
-- **Despertar aleatorio (uma unica vez):** ao despertar o Mangekyou (conquista `narutoto:learn_mangekyo_sasuke` ou estagio >= 2) o jogador recebe, sorteado entre **Obito, Sasuke, Madara, Itachi e Shisui**, um olho. O resultado fica salvo para sempre (`mkaddon_awakened`/`mkaddon_drawn`), sobrevive a morte, sair do mundo e reiniciar. Saves antigos que ja tinham implantes nao sorteiam. O `mangekyo_owner` do Narutoto passa a `sasuke` para todos (e o dono que o original deixa evoluir ate Eterno/Rinnegan).
-- **Olhos acumulativos:** cada implante e SOMADO (lista `mkaddon_implants`); nada e apagado e nao ha jutsu duplicado. Olho repetido e recusado (o item nao e consumido), salvo para curar cegueira do mesmo personagem. No menu de dojutsu, o botao *Olho ativo* escolhe a aparencia e o Susanoo.
-- **Barra ORIGINAL de jutsus:** **voce escolhe** quais jutsus e em qual slot, como no jogo: selecione o slot na aba de jutsus e clique no jutsu da lista *Aprender* (aparece na aba de jutsus e na de dojutsu; role com o mouse se a lista for grande). O jutsu e gravado no slot da barra de 20 slots do Narutoto (`jutsu<N>`/`jutsu_key<N>`/`learned_jutsu`), sem barra separada; escolher outro slot MOVE o jutsu (ele nao fica duplicado). Nada e colocado sozinho. Teclas G/H continuam como reserva.
-- **Sasuke:** o `sasuke_npc` agora SEMPRE solta o Mangekyou do Sasuke (`EyeDrops.SASUKE_DROP_CHANCE`, 1.0).
-- **Obito (item `mangekyou_obito`, textura do Mangekyou Eterno fornecida):** Kamui = **o do Narutoto original** (Intangibilidade, Transferencia Total e Parcial, dimensao `narutoto:kamui_dimension`). O addon so chama os mesmos procedimentos nos estagios Eterno (3) e Rinnegan (4), onde o original recusaria (`NativeKamui`). Botao direito em entidade com Intangibilidade solta suga para a dimensao Kamui tambem fora do estagio 2.
-- **Evolucao para Rinnegan:** e a do Sasuke do Narutoto (celulas de Hashirama + Mangekyou Eterno + Rinnegan Count), sem progressao paralela.
-- **Modos do Obito** (`ObitoHandler`; ligar/desligar pela barra): Tobi (dano 1,2x / defesa 1,1x / velocidade 1,5x), Obito da Guerra (1,6/1,5/1,6; exige Eterno), Jinchuuriki do Dez Caudas (2,5/2,2/2,0; exige Rinnegan; voo, +10 de vida, Esferas da Busca da Verdade). Dano e defesa por evento de dano (todo dano do jogador, inclusive jutsus), velocidade/vida por modificadores temporarios; consomem chakra por segundo. Passiva das celulas de Hashirama: -8% de dano recebido (-12% com as celulas do Narutoto) e regeneracao leve.
-- Nada foi compilado nem testado no jogo (sem Forge/rede). Verificacao feita: sintaxe de todo o codigo com o javac do JDK; nomes do Narutoto conferidos no jar e nas fontes.
-
+## Atualizacao 2.9.0 - sem drops, poderes so por extracao de olhos
+- **Drops removidos:** o Itachi e o Sasuke do Narutoto nao largam mais o Mangekyou (classe `EyeDrops`, `sasukeChance`, `itachiChance` e `extraDrops` da config foram apagados). Os implantes agora vem dos **olhos extraidos** (addon "Extracao de Olhos") ou dos itens da aba criativa.
+- **Sorteio do primeiro despertar desligado por padrao:** quem chegava ao Mangekyou sem nenhum implante ganhava um sorteado de graca. Agora isso so acontece com `awakenLottery = true` em `config/narutoto_mangekyou-common.toml` (padrao `false`).
+- As habilidades continuam exigindo o Mangekyou Sharingan ativo (estagio >= 2) para funcionar, e os implantes ja obtidos continuam acumulados para sempre.
+- Nao foi compilado nem testado no jogo (sem Forge/rede no ambiente de edicao): gere o jar pelo workflow `build-jar`.
 
 ## Como funciona
 1. Os itens **Mangekyou do Itachi / Shisui / Madara** (aba criativa Narutoto) agora sao **implantes**: botao direito = chat mostra *"Implante concluido!"* e o item e consumido (no criativo nao).
@@ -35,7 +30,7 @@ Cada um existe para o olho **esquerdo** e para o **direito**; o olho usado fica 
 - **Izanagi** (recarga 10 min): deixa um **corpo** (com a sua skin) deitado no chão e fica armado por **5 min**. Se você morrer nesse tempo, a morte é anulada: vida cheia, efeitos ruins removidos e você é **teleportado para o corpo**, mesmo em outra dimensão. Se o tempo passar sem morrer, o corpo some e nada é cobrado. `/kill` não é anulado.
 - **Izanami** (recarga 5 min): mira no inimigo e usa: ele fica **imobilizado para sempre** (puxado de volta ao ponto, cego, sem força, sem atacar) **tomando dano contínuo** até morrer. Sobrevive a reiniciar o servidor.
 - **Cegueira**: um olho cego deixa **metade da tela preta** (lado do olho usado, com faixa branca na borda) e os jutsus daquele olho ficam bloqueados. **Dois olhos cegos** = tela toda preta e as criaturas em volta (24 blocos) **brilham em branco**.
-- **Cura**: só o **Mangekyou do MESMO personagem** que causou a cegueira (Madara cura Madara, Itachi cura Itachi, Shisui cura Shisui). Os outros dois são recusados e o item não é consumido. Devolve a visão dos dois olhos. A cegueira (e de quem é) sobrevive à morte, a sair do servidor e a trocar de dimensão. O Itachi do Narutoto (`narutoto:itachi_npc`) larga o olho do Itachi.
+- **Cura**: só o **Mangekyou do MESMO personagem** que causou a cegueira (Madara cura Madara, Itachi cura Itachi, Shisui cura Shisui). Os outros dois são recusados e o item não é consumido. Devolve a visão dos dois olhos. A cegueira (e de quem é) sobrevive à morte, a sair do servidor e a trocar de dimensão. (Desde a 2.9.0 o Itachi do Narutoto nao larga mais o olho: so por extracao.)
 - Limitação: o brilho branco usa o efeito Glowing, então os outros jogadores também veem as criaturas brilhando enquanto você estiver cego dos dois olhos.
 
 ## Rinne Sharingan
@@ -44,9 +39,9 @@ Cada um existe para o olho **esquerdo** e para o **direito**; o olho usado fica 
 - **Amenominaka** (recarga 2 min, 1000 de chakra): abre por 20 s uma dimensao aleatoria num raio de 12 blocos: **lava**, **gelo**, **gravidade aumentada** ou **tempestade de areia**. Quem lancou fica imune.
 - **Poderes oculares combinados (passivo)**: visao noturna e 25% de chance de prever e desviar de golpes de outras entidades, enquanto o Rinne Sharingan estiver ativo (estagio 2).
 
-## Mangekyou do Sasuke (drop do Sasuke do Narutoto) - 2.7.0
+## Mangekyou do Sasuke - 2.7.0
 - Novo implante **Sasuke** (`narutoto_mangekyou:mangekyou_sasuke`), no mesmo sistema dos outros Mangekyous: botao direito = implante, aparece na aba criativa do Narutoto, jutsus no menu de dojutsu, teclas G/H, olhos desenhados por `EyeLayer`.
-- **Drop:** ao derrotar o `narutoto:sasuke_npc` (jogador como autor), `EyeDrops` solta o Mangekyou do Sasuke com **25%** de chance (+5% por nivel de Pilhagem). Os drops originais do Sasuke (ex.: Sharingan Eyeball) nao foram alterados. Ajuste `SASUKE_DROP_CHANCE` / `SASUKE_LOOTING_BONUS` em `EyeDrops.java`.
+- **Drop (REMOVIDO na 2.9.0):** antes o `narutoto:sasuke_npc` soltava o Mangekyou dele (25%). Agora so se obtem extraindo o olho. Os drops originais do Sasuke (ex.: Sharingan Eyeball) nunca foram alterados.
 - **Poderes:** Susanoo **original do Narutoto** (continua intacto: o Sasuke nao tem `SusanooKind`) + **Novo Amaterasu**. Sem Izanagi/Izanami, entao nao cega.
 - **Visual:** icone e olhos (estagio 2) e olhos eternos (estagio 3) sao recortes das texturas originais do Narutoto (`mangekyou_sasuke.png`, `eternal_sasuke.png`, `mangekyou_sharingan_sasuke_icon.png`), no mesmo formato dos outros personagens.
 - Nao foi compilado nem testado no jogo (sem Forge/rede no ambiente de edicao): gere o jar pelo workflow `build-jar`.
@@ -99,3 +94,12 @@ Ao o mod invocar o Susanoo do Sasuke (costela, esqueleto, completo, perfeito), o
 - Susanoos do addon nao sao salvos no disco e somem sozinhos (dono/clone/implante mudou, dono offline): sem entidades abandonadas.
 - O Susanoo ORIGINAL do Sasuke continua existindo (invisivel) e mantem todos os poderes (montaria, espada, arco, punhos); o Susanoo do Mangekyou o acompanha como corpo visual e das habilidades novas.
 - Nada foi compilado nem testado no jogo.
+
+## Atualizacao 2.8 - Despertar aleatorio, olhos acumulados, barra automatica
+- **Sorteio unico** (`Implants.awakenLottery`): no primeiro despertar do Mangekyou (`if_sharigan >= 2`) o jogador recebe, ao acaso, Sasuke, Madara, Itachi ou Shisui (`EyeSet.draw`, uniforme). Obito e Rinne nao entram. Resultado salvo em `mkaddon_awakened` + `mkaddon_eyes`; nunca sorteia de novo (morte, relog, reinicio). Quem implantar um olho por item ANTES de despertar nao sorteia (ja tem olho).
+- **Transplante acumulativo**: `mkaddon_eyes` guarda todos os olhos. Implantar nunca remove nada; olho repetido e recusado e o item NAO e consumido (exceto a cura de cegueira, que continua exigindo o olho do mesmo personagem). O olho novo vira o **olho ativo** (aparencia, Susanoo do personagem). **Shift + tecla "trocar jutsu" (H)** alterna o olho ativo.
+- **Uniao de jutsus**: `Implants.owns/abilities` somam os jutsus de todos os olhos, sem duplicar (Amaterasu, Izanagi e Izanami existem uma vez so). Qualquer um funciona com qualquer olho ativo (os de Susanoo exigem o Susanoo do proprio personagem ativo, como antes).
+- **Barra original**: `Implants.grantBar` grava cada jutsu novo em `learned_jutsu` e no primeiro slot livre `jutsu_key1..20` do Narutoto e chama `JutsuSwichNameDisplayProcedure`. Nao cria barra nova, nao remove nada, so adiciona o que ainda nao foi aprendido (roda ao despertar/implantar e a cada 2 s com o Mangekyou ativo). Barra cheia: o jutsu fica aprendido e pode ser posto no slot pelo menu de dojutsu.
+- **Drops (REMOVIDOS na 2.9.0):** a config de drops (`sasukeChance`, `itachiChance`, `extraDrops`) nao existe mais.
+- Corrigido: "Tsukuyomi" era confundido com "Tsukuyomi Infinito" ao checar jutsus aprendidos.
+- Nao compilado nem testado no jogo (ver relatorio).

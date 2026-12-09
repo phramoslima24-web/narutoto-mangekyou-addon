@@ -9,21 +9,18 @@ public final class ClientState {
     private static final Map<UUID, String> IMPLANTS = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> BLIND = new ConcurrentHashMap<>();
     private static final Map<UUID, String> BLIND_OWNER = new ConcurrentHashMap<>();
-    private static final Map<UUID, String> OWNED = new ConcurrentHashMap<>();
     public static volatile UUID self;
 
     private ClientState() {}
 
-    public static void set(UUID player, String implantId, int blindMask, String blindOwner, String owned) {
+    public static void set(UUID player, String implantId, int blindMask, String blindOwner) {
         if (implantId == null || implantId.isEmpty()) {
-            OWNED.remove(player);
             IMPLANTS.remove(player);
             BLIND.remove(player);
             BLIND_OWNER.remove(player);
             return;
         }
         IMPLANTS.put(player, implantId);
-        OWNED.put(player, owned == null || owned.isEmpty() ? implantId : owned);
         if (blindMask == 0) {
             BLIND.remove(player);
             BLIND_OWNER.remove(player);
@@ -50,22 +47,6 @@ public final class ClientState {
 
     public static Implant mine() {
         return get(self);
-    }
-
-    /** Todos os olhos possuidos por um jogador (o olho ativo e um deles). */
-    public static java.util.List<Implant> owned(UUID player) {
-        java.util.List<Implant> out = new java.util.ArrayList<>();
-        String csv = player == null ? null : OWNED.get(player);
-        if (csv == null) return out;
-        for (String id : csv.split(",")) {
-            Implant i = Implant.byId(id.trim());
-            if (i != null && !out.contains(i)) out.add(i);
-        }
-        return out;
-    }
-
-    public static java.util.List<Implant> myOwned() {
-        return owned(self);
     }
 
     public static int myBlind() {
