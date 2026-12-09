@@ -31,7 +31,7 @@ public final class NativeKamui {
         // Estagio 2 (ou criativo): o original ja trata sozinho a mesma soltura de tecla; nao duplicar.
         if (stage == 2.0D || p.getAbilities().instabuild) return;
         if (stage < 3.0D) return;
-        Bridge.withState(p, 2.0D, "obito", () -> Bridge.callProcedureWorld(proc, p));
+        Bridge.withState(p, 2.0D, "obito", () -> Bridge.callProcedure(proc, p));
     }
 
     /**

@@ -79,6 +79,7 @@ public class MangekyouAddon {
             event.accept(ModItems.MANGEKYOU_MADARA);
             event.accept(ModItems.MANGEKYOU_SASUKE);
             event.accept(ModItems.RINNE_SHARINGAN);
+            event.accept(ModItems.MANGEKYOU_OBITO);
         }
     }
 }
