@@ -199,6 +199,15 @@ public final class Implants {
         grantBar(p);
     }
 
+    /** Define o olho ativo solicitado pelo pacote, validando se o jogador realmente o possui. */
+    public static void setActive(ServerPlayer p, String implantId) {
+        Implant requested = Implant.byId(implantId);
+        List<Implant> owned = new ArrayList<>(eyes(p));
+        if (requested == null || !owned.contains(requested)) return;
+        store(p, owned, requested);
+        sync(p);
+    }
+
     /** Troca o olho ativo (aparencia/Susanoo) entre os ja implantados. Nao mexe em jutsus. */
     public static void cycleActive(ServerPlayer p) {
         List<Implant> eyes = eyes(p);
@@ -215,29 +224,89 @@ public final class Implants {
     }
 
     // ------------------------------------------------- Barra original do Narutoto
-    private static final int BAR_SLOTS = 20; // jutsu_key1..jutsu_key20 (PlayerVariables do Narutoto 0.4.1)
+    /** Slots 1..10 = barra normal; 11..15 = fileira extra (so aparece com extra_choose). 16..20 existem mas nao sao exibidos. */
+    private static final int BAR_NORMAL = 10, BAR_EXTRA = 15, BAR_ALL = 20;
+
+    /** Slot vazio do Narutoto: os slots 1..10 comecam com " " (espaco), os 11..20 com "" e o reset deixa "". */
+    private static boolean blankSlot(String v) {
+        if (v == null) return true;
+        String t = v.trim();
+        return t.isEmpty() || t.equals("\"\"");
+    }
+
+    private static boolean extraRowOn(ServerPlayer p) {
+        return Bridge.getBool(p, "extra_choose", false);
+    }
+
+    /** Ultimo slot VISIVEL: 10 (barra normal) ou 15 (com a fileira extra ligada). */
+    private static int visibleSlots(ServerPlayer p) {
+        return extraRowOn(p) ? BAR_EXTRA : BAR_NORMAL;
+    }
+
+    /** Primeiro slot visivel vazio, ou -1 se a barra esta cheia. */
+    private static int firstFreeSlot(ServerPlayer p) {
+        int max = visibleSlots(p);
+        for (int n = 1; n <= max; n++) {
+            if (blankSlot(Bridge.getString(p, "jutsu_key" + n, ""))) return n;
+        }
+        return -1;
+    }
+
+    /** Grava o jutsu no slot do jeito do Narutoto: jutsu_keyN (o que a barra le) + dado persistente "jutsuN" (o que o Bind2 le). */
+    private static boolean putInSlot(ServerPlayer p, int n, String name) {
+        if (!Bridge.setString(p, "jutsu_key" + n, name)) return false;
+        p.getPersistentData().putString("jutsu" + n, name);
+        return true;
+    }
+
+    /** Tira o jutsu de qualquer outro slot (evita ele aparecer duas vezes na barra). */
+    private static void clearElsewhere(ServerPlayer p, String name, int keep) {
+        for (int n = 1; n <= BAR_ALL; n++) {
+            if (n == keep) continue;
+            if (name.equals(Bridge.getString(p, "jutsu_key" + n, "").trim())) {
+                Bridge.setString(p, "jutsu_key" + n, n <= BAR_NORMAL ? " " : "");
+                p.getPersistentData().remove("jutsu" + n);
+            }
+        }
+    }
 
     /**
      * Coloca os jutsus de TODOS os olhos na barra original do Narutoto: grava o nome no learned_jutsu e no
-     * primeiro slot livre (jutsu_keyN). So adiciona o que ainda nao foi aprendido; nunca remove nada.
-     * Se a barra estiver cheia, o jutsu fica aprendido e pode ser posto num slot pelo menu de dojutsu.
+     * primeiro slot VISIVEL livre (1..10, depois 11..15 se a fileira extra estiver ligada). So adiciona o que
+     * ainda nao foi aprendido; nunca remove nada. Se a barra estiver cheia, o jutsu fica aprendido e pode ser
+     * posto num slot pelo botao do menu de dojutsu. Jutsus que versoes antigas deixaram em slots escondidos
+     * (16..20) sao trazidos para um slot visivel.
      */
     public static void grantBar(ServerPlayer p) {
         if (!mangekyouActive(p)) return;
         String learned = Bridge.getString(p, "learned_jutsu", null);
         if (learned == null) return; // variaveis do Narutoto indisponiveis
-        List<Ability> missing = new ArrayList<>();
-        for (Ability a : abilities(p)) if (!a.isLearnedIn(learned)) missing.add(a);
-        if (missing.isEmpty()) return;
         boolean changed = false;
-        for (Ability a : missing) {
+        List<Ability> mine = abilities(p);
+
+        // 1) jutsus novos (so se autoPlaceBar = true; senao o jogador escolhe o slot no menu)
+        for (Ability a : mine) {
+            if (!MangekyouConfig.AUTO_PLACE_BAR.get()) break;
+            if (a.isLearnedIn(learned)) continue;
             String name = a.jutsuName();
             if (!Bridge.setString(p, "learned_jutsu", learned + name)) break;
             learned = learned + name;
-            for (int n = 1; n <= BAR_SLOTS; n++) {
-                String f = "jutsu_key" + n;
-                if (Bridge.getString(p, f, "x").isEmpty() && Bridge.setString(p, f, name)) break;
-            }
+            int slot = firstFreeSlot(p);
+            if (slot > 0) putInSlot(p, slot, name);
+            changed = true;
+        }
+
+        // 2) migracao: jutsus do addon parados nos slots escondidos 16..20 (ou 11..15 com a fileira desligada)
+        for (int n = visibleSlots(p) + 1; n <= BAR_ALL; n++) {
+            String v = Bridge.getString(p, "jutsu_key" + n, "");
+            if (blankSlot(v)) continue;
+            Ability a = Ability.byJutsuKey(v.trim());
+            if (a == null || !mine.contains(a)) continue;
+            int slot = firstFreeSlot(p);
+            if (slot < 0) break;
+            putInSlot(p, slot, v.trim());
+            Bridge.setString(p, "jutsu_key" + n, "");
+            p.getPersistentData().remove("jutsu" + n);
             changed = true;
         }
         if (!changed) return;
@@ -287,8 +356,16 @@ public final class Implants {
         AbilityHandler.use(p, a);
     }
 
-    /** Botao do menu de dojutsu: aprende o jutsu e coloca no slot escolhido. */
+    /**
+     * Botao do menu de dojutsu: aprende o jutsu e o coloca no SLOT SELECIONADO da barra do Narutoto
+     * (jutsu_choosed), igual aos jutsus do proprio mod: grava "jutsuN" e chama o Bind2Procedure.
+     */
     public static void learn(ServerPlayer p, String abilityId) {
+        learn(p, abilityId, 0);
+    }
+
+    /** slot 1..15 = slot escolhido no menu (15 so vale com a fileira extra); 0 = o slot selecionado na barra. */
+    public static void learn(ServerPlayer p, String abilityId, int chosenSlot) {
         Ability a = Ability.byId(abilityId);
         if (a == null || !owns(p, a)) {
             msg(p, "wrong_implant");
@@ -301,15 +378,19 @@ public final class Implants {
         String key = a.jutsuKey();
         String name = a.jutsuName(); // o Narutoto grava o nome traduzido
         String learned = Bridge.getString(p, "learned_jutsu", "");
-        if (a.isLearnedIn(learned)) {
-            msg(p, "already_learned");
+        int slot = chosenSlot;
+        if (slot < 1 || slot > visibleSlots(p)) slot = (int) Math.round(Bridge.getDouble(p, "jutsu_choosed", 1));
+        if (slot < 1 || slot > visibleSlots(p)) slot = Math.max(1, firstFreeSlot(p));
+        if (name.equals(Bridge.getString(p, "jutsu_key" + slot, "").trim())) {
+            msg(p, "already_learned"); // ja esta exatamente nesse slot
             return;
         }
-        if (!Bridge.setString(p, "learned_jutsu", learned + name) || !Bridge.setString(p, "jutsu_key", name)) {
+        if (!a.isLearnedIn(learned) && !Bridge.setString(p, "learned_jutsu", learned + name)) {
             msg(p, "bridge_error");
             return;
         }
-        Bridge.callProcedure("Bind2Procedure", p);
+        clearElsewhere(p, name, slot);
+        putInSlot(p, slot, name); // jutsu_keyN (o que a barra le) + "jutsuN" (o que o Bind2Procedure copia)
         Bridge.sync(p);
         if (p.getServer() != null) {
             p.getServer().execute(() -> {
@@ -318,7 +399,7 @@ public final class Implants {
             });
         }
         sound(p, "learn_jutsu", SoundEvents.PLAYER_LEVELUP, 1.2F);
-        msg(p, "learned", Component.translatable(key));
+        p.sendSystemMessage(Component.translatable("msg." + MangekyouAddon.MODID + ".placed", Component.translatable(key), slot));
     }
 
     /** Avisa quando o Mangekyou e ativado com um implante. */
@@ -328,7 +409,8 @@ public final class Implants {
         if (!(e.player instanceof ServerPlayer p) || p.tickCount % 10 != 0) return;
         double st = stage(p);
         double last = p.getPersistentData().getDouble(TAG_STAGE);
-        if (st >= 2 && !awakened(p)) awakenLottery(p); // 1o despertar: sorteio unico
+        // 1o despertar: sorteio unico. DESLIGADO por padrao: os poderes vem so dos olhos extraidos (config awakenLottery)
+        if (st >= 2 && !awakened(p) && MangekyouConfig.AWAKEN_LOTTERY.get()) awakenLottery(p);
         Implant imp = get(p);
         if (st >= 2 && !eyes(p).isEmpty() && p.tickCount % 40 == 0) grantBar(p); // jutsus de todos os olhos na barra
         if (imp != null && st >= 2 && last < 2) {

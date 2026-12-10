@@ -1,61 +1,35 @@
 package com.narutotoaddon.mangekyou;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import net.minecraftforge.common.ForgeConfigSpec;
 
-/** Config comum (config/narutoto_mangekyou-common.toml): chances de drop dos olhos. */
+/**
+ * Config comum (config/narutoto_mangekyou-common.toml).
+ *
+ * A partir da 2.9.0 os Mangekyous NAO caem mais de nenhum NPC (os drops e a config deles foram removidos): os
+ * implantes e as habilidades vem dos olhos extraidos (addon "Extracao de Olhos") ou dos itens da aba criativa.
+ */
 public final class MangekyouConfig {
     private MangekyouConfig() {}
 
     public static final ForgeConfigSpec SPEC;
-    public static final ForgeConfigSpec.DoubleValue SASUKE_CHANCE, SASUKE_LOOTING, ITACHI_CHANCE, ITACHI_LOOTING;
-    public static final ForgeConfigSpec.ConfigValue<List<? extends String>> EXTRA_DROPS;
+    public static final ForgeConfigSpec.BooleanValue AWAKEN_LOTTERY, AUTO_PLACE_BAR;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
-        b.comment("Drops dos Mangekyous ao derrotar NPCs do Narutoto (so conta se o autor do golpe for um jogador).").push("drops");
-        SASUKE_CHANCE = b.comment("Chance do Mangekyou do Sasuke ao derrotar narutoto:sasuke_npc (0.0 a 1.0)")
-                .defineInRange("sasukeChance", 0.25D, 0.0D, 1.0D);
-        SASUKE_LOOTING = b.comment("Bonus por nivel de Pilhagem (Sasuke)").defineInRange("sasukeLooting", 0.05D, 0.0D, 1.0D);
-        ITACHI_CHANCE = b.comment("Chance do Mangekyou do Itachi ao derrotar narutoto:itachi_npc (1.0 = sempre, como no addon original)")
-                .defineInRange("itachiChance", 1.0D, 0.0D, 1.0D);
-        ITACHI_LOOTING = b.comment("Bonus por nivel de Pilhagem (Itachi)").defineInRange("itachiLooting", 0.0D, 0.0D, 1.0D);
-        EXTRA_DROPS = b.comment(
-                "Drops extras no formato \"namespace:entidade|olho|chance|bonusPilhagem\". Olhos: sasuke, madara, itachi, shisui.",
-                "O NarutoTo 0.4.1 NAO tem entidade de Madara nem de Shisui, entao a lista vem VAZIA.",
-                "Exemplo: \"narutoto:uchiha_npc_3|madara|0.03|0.01\"")
-                .defineListAllowEmpty("extraDrops", new ArrayList<String>(), o -> o instanceof String);
+        b.comment("Despertar do Mangekyou").push("awakening");
+        AWAKEN_LOTTERY = b.comment(
+                "Sorteio do primeiro despertar: quem chega ao Mangekyou (estagio 2) sem nenhum implante ganha, de graca,",
+                "o implante de Sasuke, Madara, Itachi ou Shisui sorteado (uma unica vez).",
+                "false (padrao) = nao sorteia; os poderes so vem de olhos extraidos/implantados.",
+                "true = comportamento antigo (2.8.0 e anteriores).")
+                .define("awakenLottery", false);
+        b.pop();
+        b.comment("Barra de jutsus do Narutoto").push("bar");
+        AUTO_PLACE_BAR = b.comment(
+                "true = os jutsus novos dos olhos entram sozinhos no primeiro slot livre da barra.",
+                "false (padrao) = voce escolhe o slot no menu de dojutsu (botoes de slot + \"Aprender\").")
+                .define("autoPlaceBar", false);
         b.pop();
         SPEC = b.build();
-    }
-
-    /** Linha de drop extra ja interpretada. */
-    public record Extra(String entityId, Implant eye, float chance, float looting) {}
-
-    public static List<Extra> extras() {
-        List<Extra> out = new ArrayList<>();
-        for (String line : EXTRA_DROPS.get()) {
-            Extra e = parseExtra(line);
-            if (e != null) out.add(e);
-        }
-        return out;
-    }
-
-    /** "namespace:path|olho|chance[|pilhagem]" -> Extra, ou null se invalido (Rinne nao pode ser drop extra). */
-    public static Extra parseExtra(String line) {
-        if (line == null) return null;
-        String[] f = line.split("\\|");
-        if (f.length < 3) return null;
-        Implant eye = Implant.byId(f[1].trim());
-        if (eye == null || eye == Implant.RINNE) return null;
-        try {
-            float chance = Math.max(0F, Math.min(1F, Float.parseFloat(f[2].trim())));
-            float loot = f.length > 3 ? Math.max(0F, Float.parseFloat(f[3].trim())) : 0F;
-            return new Extra(f[0].trim(), eye, chance, loot);
-        } catch (NumberFormatException ex) {
-            return null;
-        }
     }
 }

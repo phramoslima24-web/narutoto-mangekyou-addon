@@ -44,7 +44,6 @@ public class MangekyouAddon {
         MinecraftForge.EVENT_BUS.register(RinneAbilities.class);
         MinecraftForge.EVENT_BUS.register(IzanagiHandler.class);
         MinecraftForge.EVENT_BUS.register(IzanamiHandler.class);
-        MinecraftForge.EVENT_BUS.register(EyeDrops.class);
         MinecraftForge.EVENT_BUS.register(SusanooManager.class);
         MinecraftForge.EVENT_BUS.register(SusanooTasks.class);
         MinecraftForge.EVENT_BUS.register(YataHandler.class);
@@ -80,6 +79,7 @@ public class MangekyouAddon {
             event.accept(ModItems.MANGEKYOU_MADARA);
             event.accept(ModItems.MANGEKYOU_SASUKE);
             event.accept(ModItems.RINNE_SHARINGAN);
+            event.accept(ModItems.MANGEKYOU_OBITO);
         }
     }
 }

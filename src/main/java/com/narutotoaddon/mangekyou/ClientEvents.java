@@ -105,6 +105,48 @@ public final class ClientEvents {
         return s instanceof AbstractContainerScreen<?> cs ? cs.getGuiTop() + 6 : s.height / 2 - 60;
     }
 
+    // ---- escolha do slot da barra do Narutoto (1..10; 11..15 com a fileira extra ligada)
+    private static final int CELL = 14, STEP = 15, PER_ROW = 10;
+    /** Slot escolhido no menu (0 = o slot selecionado na barra do Narutoto). */
+    private static int pickedSlot = 0;
+
+    private static boolean extraRow() {
+        var pl = Minecraft.getInstance().player;
+        return pl != null && Bridge.getBool(pl, "extra_choose", false);
+    }
+
+    private static int maxSlot() {
+        return extraRow() ? 15 : 10;
+    }
+
+    /** Slot que o botao "Aprender" vai usar agora. */
+    private static int effectiveSlot() {
+        if (pickedSlot >= 1 && pickedSlot <= maxSlot()) return pickedSlot;
+        var pl = Minecraft.getInstance().player;
+        int sel = pl == null ? 1 : (int) Math.round(Bridge.getDouble(pl, "jutsu_choosed", 1));
+        return sel >= 1 && sel <= maxSlot() ? sel : 1;
+    }
+
+    private static int slotsTop(Screen s) {
+        return originY(s) + 14;
+    }
+
+    private static int slotRows() {
+        return extraRow() ? 2 : 1;
+    }
+
+    /** Topo da lista de botoes "Aprender": depois do titulo, dos slots e da linha de informacao. */
+    private static int learnTop(Screen s) {
+        return slotsTop(s) + slotRows() * STEP + 24;
+    }
+
+    private static String slotContent(int n) {
+        var pl = Minecraft.getInstance().player;
+        String v = pl == null ? "" : Bridge.getString(pl, "jutsu_key" + n, "");
+        v = v == null ? "" : v.trim();
+        return v.isEmpty() || v.equals("\"\"") ? "-" : v;
+    }
+
     @SubscribeEvent
     public static void onRender(ScreenEvent.Render.Post e) {
         Screen s = e.getScreen();
@@ -116,7 +158,23 @@ public final class ClientEvents {
         int x = originX(s), y = originY(s);
         g.drawString(font, Component.translatable("gui.narutoto_mangekyou.title", Component.translatable(imp.nameKey())),
                 x, y, 0xFFFFFF, true);
-        y += 14;
+        // botoes de slot
+        int top = slotsTop(s), max = maxSlot(), eff = effectiveSlot();
+        for (int n = 1; n <= max; n++) {
+            int cx = x + ((n - 1) % PER_ROW) * STEP, cy = top + ((n - 1) / PER_ROW) * STEP;
+            boolean hover = e.getMouseX() >= cx && e.getMouseX() < cx + CELL && e.getMouseY() >= cy && e.getMouseY() < cy + CELL;
+            boolean on = n == eff;
+            boolean filled = !slotContent(n).equals("-");
+            g.fill(cx, cy, cx + CELL, cy + CELL, on ? 0xFFB01818 : hover ? 0xFF7A1010 : filled ? 0xFF4A1A1A : 0xFF2A0808);
+            g.renderOutline(cx, cy, CELL, CELL, on ? 0xFFFFD0D0 : 0xFFFF3030);
+            g.drawCenteredString(font, Integer.toString(n), cx + CELL / 2, cy + 3, 0xFFFFFF);
+        }
+        int infoY = top + slotRows() * STEP + 3;
+        g.drawString(font, Component.translatable("gui.narutoto_mangekyou.slot", eff).append(": " + slotContent(eff)),
+                x, infoY, 0xFFE0E0, true);
+        g.drawString(font, Component.translatable("gui.narutoto_mangekyou.slot_pick"), x, infoY + 11, 0xA0A0A0, false);
+        // botoes de aprender
+        y = learnTop(s);
         for (Ability a : imp.abilities) {
             boolean hover = e.getMouseX() >= x && e.getMouseX() <= x + BTN_W && e.getMouseY() >= y && e.getMouseY() <= y + BTN_H;
             g.fill(x, y, x + BTN_W, y + BTN_H, hover ? 0xFF7A1010 : 0xFF3A0808);
@@ -133,10 +191,22 @@ public final class ClientEvents {
         if (!isDojutsuScreen(s) || e.getButton() != 0) return;
         Implant imp = ClientState.mine();
         if (imp == null) return;
-        int x = originX(s), y = originY(s) + 14;
+        int x = originX(s);
+        // clique num botao de slot
+        int top = slotsTop(s), max = maxSlot();
+        for (int n = 1; n <= max; n++) {
+            int cx = x + ((n - 1) % PER_ROW) * STEP, cy = top + ((n - 1) / PER_ROW) * STEP;
+            if (e.getMouseX() >= cx && e.getMouseX() < cx + CELL && e.getMouseY() >= cy && e.getMouseY() < cy + CELL) {
+                pickedSlot = n;
+                e.setCanceled(true);
+                return;
+            }
+        }
+        // clique em "Aprender": manda o slot escolhido
+        int y = learnTop(s);
         for (Ability a : imp.abilities) {
             if (e.getMouseX() >= x && e.getMouseX() <= x + BTN_W && e.getMouseY() >= y && e.getMouseY() <= y + BTN_H) {
-                Net.CH.sendToServer(new LearnJutsuPacket(a.id));
+                Net.CH.sendToServer(new LearnJutsuPacket(a.id, effectiveSlot()));
                 e.setCanceled(true);
                 return;
             }

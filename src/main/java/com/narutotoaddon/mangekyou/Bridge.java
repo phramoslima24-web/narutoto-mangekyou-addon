@@ -89,6 +89,50 @@ public final class Bridge {
         }
     }
 
+
+    public static boolean getBool(Entity e, String name, boolean def) {
+        try {
+            Object v = vars(e);
+            return v == null ? def : field(v, name).getBoolean(v);
+        } catch (Throwable t) {
+            return def;
+        }
+    }
+
+    /** Executa temporariamente um procedure sob o estagio/dono exigido pelo Narutoto. */
+    public static void withState(Entity e, double stage, String owner, Runnable action) {
+        double oldStage = getDouble(e, "if_sharigan", Double.NaN);
+        String oldOwner = getString(e, "mangekyo_owner", null);
+        try {
+            setDouble(e, "if_sharigan", stage);
+            setString(e, "mangekyo_owner", owner);
+            sync(e);
+            action.run();
+        } finally {
+            if (!Double.isNaN(oldStage)) setDouble(e, "if_sharigan", oldStage);
+            if (oldOwner != null) setString(e, "mangekyo_owner", oldOwner);
+            sync(e);
+        }
+    }
+
+    /** Chama procedures do Narutoto que recebem duas entidades (alvo, jogador). */
+    public static void callProcedureWorld(String simpleName, Entity target, Entity player) {
+        try {
+            Class<?> c = Class.forName("net.mcreator.narutoto.procedures." + simpleName);
+            for (java.lang.reflect.Method m : c.getMethods()) {
+                if (m.getName().equals("execute") && m.getParameterCount() == 2
+                        && m.getParameterTypes()[0].isAssignableFrom(target.getClass())
+                        && m.getParameterTypes()[1].isAssignableFrom(player.getClass())) {
+                    m.invoke(null, target, player);
+                    return;
+                }
+            }
+            System.err.println("[narutoto_mangekyou] Procedure " + simpleName + " com assinatura de 2 entidades nao encontrada");
+        } catch (Throwable t) {
+            System.err.println("[narutoto_mangekyou] " + simpleName + " falhou: " + t);
+        }
+    }
+
     public static void sync(Entity e) {
         try {
             Object v = vars(e);
