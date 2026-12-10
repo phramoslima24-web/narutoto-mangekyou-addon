@@ -5,6 +5,7 @@ Requer **Narutoto 0.4.1+**. Nao precisa do jar do Narutoto para compilar.
 ## Atualizacao 2.9.1 - menu de dojutsu com os jutsus de TODOS os olhos
 - **Corrigido:** o menu de dojutsu (botoes "Aprender") so listava os jutsus do olho ATIVO, entao quem tinha varios olhos (Itachi, Shisui, Madara, Sasuke, Obito...) nao conseguia colocar os jutsus dos outros na barra. Agora lista a uniao dos jutsus de todos os olhos implantados (o servidor ja validava assim). A lista rola com a **roda do mouse** quando nao cabe na tela.
 - O servidor passou a enviar ao cliente a lista de olhos (pacote `SyncImplantPacket` com a lista; versao de rede 2: cliente e servidor precisam da 2.9.1).
+- **Mangekyou Eterno acaba com a cegueira:** com a forma 3 do Narutoto (ou olhos Eternos do Extracao de Olhos) Izanagi e Izanami nao cobram mais a visao e qualquer cegueira existente e curada.
 - Nao foi compilado nem testado no jogo.
 
 ## Atualizacao 2.9.0 - sem drops, poderes so por extracao de olhos

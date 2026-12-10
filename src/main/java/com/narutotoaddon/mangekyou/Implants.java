@@ -80,6 +80,19 @@ public final class Implants {
         return s < 0 || s >= 2;
     }
 
+    /**
+     * Mangekyou ETERNO: a forma 3 do Narutoto (ou olhos Eternos do addon "Extracao de Olhos"). O Eterno nao cega:
+     * Izanagi e Izanami deixam de cobrar a visao e qualquer cegueira existente e curada.
+     */
+    public static boolean eternal(Entity e) {
+        if (stage(e) >= 3) return true;
+        var d = e.getPersistentData();
+        if (!d.contains("edotensei_eyes", 10)) return false;
+        var eyes = d.getCompound("edotensei_eyes");
+        return "eternal".equals(eyes.getCompound("Left").getString("Type"))
+                || "eternal".equals(eyes.getCompound("Right").getString("Type"));
+    }
+
     static void msg(ServerPlayer p, String key, Object... args) {
         p.sendSystemMessage(Component.translatable("msg." + MangekyouAddon.MODID + "." + key, args));
     }
@@ -126,6 +139,10 @@ public final class Implants {
 
     /** Cega o olho usado (Izanagi / Izanami). So o Mangekyou do MESMO personagem devolve a visao. */
     public static void blind(ServerPlayer p, int eyeBit) {
+        if (eternal(p)) { // Mangekyou Eterno: sem cegueira
+            p.displayClientMessage(Component.translatable("msg." + MangekyouAddon.MODID + ".eternal_no_blind"), true);
+            return;
+        }
         int mask = blindMask(p) | (eyeBit & 3);
         if (blindMask(p) == 0) {
             // primeira cegueira: grava de qual Mangekyou ela veio (enquanto cego nao da para trocar de implante)
@@ -418,6 +435,12 @@ public final class Implants {
                     Component.translatable(imp.nameKey())));
         }
         p.getPersistentData().putDouble(TAG_STAGE, st);
+        // Mangekyou Eterno: acaba com a cegueira (a existente tambem)
+        if (blindMask(p) != 0 && eternal(p)) {
+            clearBlind(p);
+            sync(p);
+            msg(p, "eternal_sight_restored");
+        }
         // cego dos dois olhos: tela toda preta (cegueira escondida) e criaturas em volta brilham em branco
         if (blindMask(p) == 3) {
             p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 60, 0, false, false, false));

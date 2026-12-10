@@ -105,5 +105,7 @@
   "msg.narutoto_mangekyou.eye_already_owned": "Você já possui o Mangekyou de %s. O item não foi consumido.",
   "msg.narutoto_mangekyou.single_eye": "Você só tem um olho implantado.",
   "msg.narutoto_mangekyou.active_eye": "Olho ativo: %s",
-  "gui.narutoto_mangekyou.scroll": "Jutsus %s-%s de %s (roda do mouse)"
+  "gui.narutoto_mangekyou.scroll": "Jutsus %s-%s de %s (roda do mouse)",
+  "msg.narutoto_mangekyou.eternal_no_blind": "O Mangekyou Eterno não cega: você manteve a visão.",
+  "msg.narutoto_mangekyou.eternal_sight_restored": "O Mangekyou Eterno curou a sua cegueira!"
 }
