@@ -140,6 +140,17 @@ public final class ClientEvents {
         return slotsTop(s) + slotRows() * STEP + 24;
     }
 
+    // ---- lista de jutsus de TODOS os olhos, com rolagem (roda do mouse) quando nao cabe na tela
+    private static int learnScroll = 0;
+
+    private static int learnRows(Screen s) {
+        return Math.max(3, (s.height - learnTop(s) - 12) / GAP);
+    }
+
+    private static int maxScroll(Screen s) {
+        return Math.max(0, ClientState.myAbilities().size() - learnRows(s));
+    }
+
     private static String slotContent(int n) {
         var pl = Minecraft.getInstance().player;
         String v = pl == null ? "" : Bridge.getString(pl, "jutsu_key" + n, "");
@@ -173,9 +184,13 @@ public final class ClientEvents {
         g.drawString(font, Component.translatable("gui.narutoto_mangekyou.slot", eff).append(": " + slotContent(eff)),
                 x, infoY, 0xFFE0E0, true);
         g.drawString(font, Component.translatable("gui.narutoto_mangekyou.slot_pick"), x, infoY + 11, 0xA0A0A0, false);
-        // botoes de aprender
+        // botoes de aprender: jutsus de TODOS os olhos implantados (nao so do ativo)
+        java.util.List<Ability> all = ClientState.myAbilities();
+        int rows = learnRows(s);
+        learnScroll = Math.max(0, Math.min(learnScroll, maxScroll(s)));
         y = learnTop(s);
-        for (Ability a : imp.abilities) {
+        for (int i = learnScroll; i < all.size() && i < learnScroll + rows; i++) {
+            Ability a = all.get(i);
             boolean hover = e.getMouseX() >= x && e.getMouseX() <= x + BTN_W && e.getMouseY() >= y && e.getMouseY() <= y + BTN_H;
             g.fill(x, y, x + BTN_W, y + BTN_H, hover ? 0xFF7A1010 : 0xFF3A0808);
             g.renderOutline(x, y, BTN_W, BTN_H, 0xFFFF3030);
@@ -183,6 +198,21 @@ public final class ClientEvents {
                     x + BTN_W / 2, y + 6, 0xFFFFFF);
             y += GAP;
         }
+        if (all.size() > rows) {
+            g.drawString(font, Component.translatable("gui.narutoto_mangekyou.scroll", learnScroll + 1,
+                    Math.min(all.size(), learnScroll + rows), all.size()), x, y + 2, 0xA0A0A0, false);
+        }
+    }
+
+    /** Roda do mouse sobre o menu de dojutsu: rola a lista de jutsus. */
+    @SubscribeEvent
+    public static void onScroll(ScreenEvent.MouseScrolled.Pre e) {
+        Screen s = e.getScreen();
+        if (!isDojutsuScreen(s) || ClientState.mine() == null) return;
+        int max = maxScroll(s);
+        if (max <= 0) return;
+        learnScroll = Math.max(0, Math.min(max, learnScroll + (e.getScrollDelta() > 0 ? -1 : 1)));
+        e.setCanceled(true);
     }
 
     @SubscribeEvent
@@ -203,8 +233,11 @@ public final class ClientEvents {
             }
         }
         // clique em "Aprender": manda o slot escolhido
+        java.util.List<Ability> all = ClientState.myAbilities();
+        int rows = learnRows(s);
         int y = learnTop(s);
-        for (Ability a : imp.abilities) {
+        for (int i = learnScroll; i < all.size() && i < learnScroll + rows; i++) {
+            Ability a = all.get(i);
             if (e.getMouseX() >= x && e.getMouseX() <= x + BTN_W && e.getMouseY() >= y && e.getMouseY() <= y + BTN_H) {
                 Net.CH.sendToServer(new LearnJutsuPacket(a.id, effectiveSlot()));
                 e.setCanceled(true);

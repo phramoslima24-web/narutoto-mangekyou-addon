@@ -9,18 +9,22 @@ public final class ClientState {
     private static final Map<UUID, String> IMPLANTS = new ConcurrentHashMap<>();
     private static final Map<UUID, Integer> BLIND = new ConcurrentHashMap<>();
     private static final Map<UUID, String> BLIND_OWNER = new ConcurrentHashMap<>();
+    private static final Map<UUID, String> EYES = new ConcurrentHashMap<>();
     public static volatile UUID self;
 
     private ClientState() {}
 
-    public static void set(UUID player, String implantId, int blindMask, String blindOwner) {
+    public static void set(UUID player, String implantId, int blindMask, String blindOwner, String eyes) {
         if (implantId == null || implantId.isEmpty()) {
             IMPLANTS.remove(player);
+            EYES.remove(player);
             BLIND.remove(player);
             BLIND_OWNER.remove(player);
             return;
         }
         IMPLANTS.put(player, implantId);
+        if (eyes == null || eyes.isEmpty()) EYES.remove(player);
+        else EYES.put(player, eyes);
         if (blindMask == 0) {
             BLIND.remove(player);
             BLIND_OWNER.remove(player);
@@ -43,6 +47,19 @@ public final class ClientState {
     /** Implante que causou a cegueira (o seu Mangekyou define a textura cega); null se nao ha dono. */
     public static Implant blindOwner(UUID player) {
         return player == null ? null : Implant.byId(BLIND_OWNER.get(player));
+    }
+
+    /** Todos os olhos implantados do jogador (ou so o ativo, se o servidor nao mandou a lista). */
+    public static java.util.List<Implant> eyes(UUID player) {
+        java.util.List<Implant> list = EyeSet.parse(player == null ? "" : EYES.get(player));
+        Implant active = get(player);
+        if (active != null && !list.contains(active)) list.add(active);
+        return list;
+    }
+
+    /** Jutsus de todos os meus olhos, sem repetir (o servidor valida o uso com a mesma uniao). */
+    public static java.util.List<Ability> myAbilities() {
+        return EyeSet.abilities(eyes(self));
     }
 
     public static Implant mine() {

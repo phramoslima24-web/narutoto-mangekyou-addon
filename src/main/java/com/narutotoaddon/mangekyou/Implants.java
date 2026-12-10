@@ -88,7 +88,7 @@ public final class Implants {
         Implant i = get(p);
         Net.CH.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> p),
                 new SyncImplantPacket(p.getUUID(), i == null ? "" : i.id, i == null ? 0 : blindMask(p),
-                        i == null ? "" : blindOwnerId(p)));
+                        i == null ? "" : blindOwnerId(p), i == null ? "" : EyeSet.write(eyes(p))));
     }
 
     private static void sound(ServerPlayer p, String modSound, SoundEvent fallback, float pitch) {
@@ -439,7 +439,7 @@ public final class Implants {
         if (e.getTarget() instanceof ServerPlayer target && e.getEntity() instanceof ServerPlayer viewer) {
             Implant i = get(target);
             if (i != null) {
-                Net.CH.send(PacketDistributor.PLAYER.with(() -> viewer), new SyncImplantPacket(target.getUUID(), i.id, blindMask(target), blindOwnerId(target)));
+                Net.CH.send(PacketDistributor.PLAYER.with(() -> viewer), new SyncImplantPacket(target.getUUID(), i.id, blindMask(target), blindOwnerId(target), EyeSet.write(eyes(target))));
             }
         }
     }
